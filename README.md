@@ -161,6 +161,34 @@ you need.
   ```
 - `--boot` boots the current disk and leaves it running. Ctrl-C cuts the power.
 
+## macOS (Apple Silicon)
+
+`xfs-vm-powercut-macos.sh` is a separate copy of the script for Macs. It has
+the same actions, options, drive models and results layout, and the simulated
+drive is byte-for-byte the same.
+
+```bash
+brew install qemu skopeo
+./xfs-vm-powercut-macos.sh --setup
+./xfs-vm-powercut-macos.sh --run 10
+./xfs-vm-powercut-macos.sh --gui cocoa --run 3   # native window, watch it happen
+```
+
+How it differs from the Linux script:
+
+| | Linux | macOS |
+|---|---|---|
+| hypervisor | KVM | Apple Hypervisor (`-accel hvf`) |
+| guest | x86_64 or aarch64 | aarch64 only (Apple Silicon) |
+| firmware | distro edk2 / SeaBIOS | Homebrew `share/qemu/edk2-aarch64-code.fd` |
+| window | `--gui sdl\|gtk\|vnc` | `--gui cocoa\|vnc` |
+| load images | read-only ext4 disk (`mkfs.ext4`) | copied into the guest at `--setup` (no `mkfs.ext4` on macOS) |
+| golden restore | reflink or full copy | APFS clone (`cp -c`), instant |
+| shell | bash 4+ | the system bash 3.2 works |
+
+UTM is not used. It ships QEMU as app frameworks, without a `qemu-system-aarch64`
+command, so the script uses Homebrew's QEMU instead.
+
 ## Settings
 
 Every setting is a variable at the top of the script, and each can be overridden
