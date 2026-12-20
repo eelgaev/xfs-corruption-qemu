@@ -571,9 +571,15 @@ mount = ("[Unit]\nDescription=Container image archives for the load (read-only)\
          "[Install]\nWantedBy=multi-user.target\n")
 cfg = {
   "ignition": {"version": "3.4.0"},
-  # kernel messages go to every console; /dev/console (systemd, emergency shell)
-  # is the last one, so the --gui screen shows the whole failure
-  "kernelArguments": {"shouldExist": [f"console={os.environ['SERIAL_TTY']},115200n8", "console=tty0"]},
+  # Kernel messages go to every console. /dev/console (systemd, emergency shell) is
+  # the LAST console= argument, and it must be the screen so --gui shows the whole
+  # failure. The x86_64 image already ships "console=tty0 console=ttyS0,115200n8"
+  # (serial last), and Ignition only appends arguments that are missing, so drop
+  # tty0 and append tty1 (the VT the screen shows at boot) at the end.
+  "kernelArguments": {
+    "shouldExist": [f"console={os.environ['SERIAL_TTY']},115200n8", "console=tty1"],
+    "shouldNotExist": ["console=tty0"],
+  },
   "passwd": {"users": [user]},
   "storage": {"files": [{"path": "/etc/xfs-load/load.sh", "mode": 0o755,
                          "contents": {"source": data(os.environ["LOAD_SH"] + "\n")}}]},
